@@ -70,20 +70,18 @@ const App: React.FC = () => {
     saveToStorage(updated);
   };
 
-  const handleImport = (importedEntries: HiveEntry[]) => {
+  const handleImport = (importedEntries: HiveEntry[]): number => {
     const existingIds = new Set(entries.map(e => e.id));
     const newEntries = importedEntries.filter(e => !existingIds.has(e.id));
     const updated = [...newEntries, ...entries].sort((a, b) => 
       new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
     );
     saveToStorage(updated);
-    alert(`Successfully imported ${newEntries.length} new logs.`);
-    setActiveTab('history');
+    return newEntries.length;
   };
 
   const handleClear = () => {
     saveToStorage([]);
-    alert("All logs cleared.");
   };
 
   const generatePDF = () => {

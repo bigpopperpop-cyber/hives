@@ -1,18 +1,33 @@
-import React from 'react';
-import DataManager from './DataManager';
+import React, { useRef, useState } from 'react';
+import DataManager, { DataManagerHandle } from './DataManager';
 import { HiveEntry } from '../types';
 
 interface SyncPageProps {
   entries: HiveEntry[];
-  onImport: (entries: HiveEntry[]) => void;
+  onImport: (entries: HiveEntry[]) => number;
   onClear: () => void;
 }
 
 const SyncPage: React.FC<SyncPageProps> = ({ entries, onImport, onClear }) => {
-  const handleShare = () => {
+  const dataManagerRef = useRef<DataManagerHandle>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  const handleShare = async () => {
     const url = window.location.href;
-    navigator.clipboard.writeText(url);
-    alert("App link copied to clipboard! You can now share it with others.");
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    }
+    setLinkCopied(true);
+    window.setTimeout(() => setLinkCopied(false), 3000);
   };
 
   const paypalUrl = "https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=gizmooo@yahoo.com&currency_code=USD&source=url";
@@ -28,7 +43,11 @@ const SyncPage: React.FC<SyncPageProps> = ({ entries, onImport, onClear }) => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Report Card */}
-        <div className="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-900 p-8 rounded-[2rem] relative overflow-hidden group transition-colors">
+        <button
+          type="button"
+          onClick={() => dataManagerRef.current?.exportCSV()}
+          className="text-left bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-900 p-8 rounded-[2rem] relative overflow-hidden group transition-all hover:border-emerald-300 dark:hover:border-emerald-700 active:scale-[0.99] cursor-pointer"
+        >
           <div className="absolute top-0 right-0 p-6 text-emerald-200/50 dark:text-emerald-500/10 group-hover:scale-110 transition-transform">
             <svg className="w-20 h-20" fill="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zM13 9V3.5L18.5 9H13z"/></svg>
           </div>
@@ -40,11 +59,18 @@ const SyncPage: React.FC<SyncPageProps> = ({ entries, onImport, onClear }) => {
             <p className="text-emerald-700/80 dark:text-emerald-500/70 text-sm leading-relaxed mb-4">
               Best for your doctor. Creates a readable spreadsheet (.csv) containing every log entry, including triggers and severity notes.
             </p>
+            <span className="inline-flex items-center text-xs font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+              Download CSV Report &rarr;
+            </span>
           </div>
-        </div>
+        </button>
 
         {/* Backup Card */}
-        <div className="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 rounded-[2rem] relative overflow-hidden group transition-colors">
+        <button
+          type="button"
+          onClick={() => dataManagerRef.current?.exportJSON()}
+          className="text-left bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 rounded-[2rem] relative overflow-hidden group transition-all hover:border-slate-400 dark:hover:border-slate-600 active:scale-[0.99] cursor-pointer"
+        >
           <div className="absolute top-0 right-0 p-6 text-slate-200 dark:text-slate-800 group-hover:scale-110 transition-transform">
             <svg className="w-20 h-20" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-9l6 4.5-6 4.5z"/></svg>
           </div>
@@ -56,12 +82,16 @@ const SyncPage: React.FC<SyncPageProps> = ({ entries, onImport, onClear }) => {
             <p className="text-slate-600/80 dark:text-slate-500/70 text-sm leading-relaxed mb-4">
               Best for moving devices. Creates a data file (.json) that you can import on another phone or browser to restore your exact history.
             </p>
+            <span className="inline-flex items-center text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-300">
+              Create Backup Now &rarr;
+            </span>
           </div>
-        </div>
+        </button>
       </div>
 
       <div className="mt-8">
         <DataManager 
+          ref={dataManagerRef}
           entries={entries} 
           onImport={onImport} 
           onClear={onClear} 
@@ -107,7 +137,7 @@ const SyncPage: React.FC<SyncPageProps> = ({ entries, onImport, onClear }) => {
             className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-4 px-8 rounded-2xl transition-all shadow-lg shadow-indigo-200 dark:shadow-none flex items-center justify-center space-x-2 active:scale-95"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
-            <span>Copy App Link</span>
+            <span>{linkCopied ? 'Link Copied!' : 'Copy App Link'}</span>
           </button>
         </div>
       </div>
